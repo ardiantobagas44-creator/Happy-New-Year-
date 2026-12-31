@@ -1,0 +1,1047 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>Pertunjukan Kembang Api Tahun Baru 2027</title>
+  <style>
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: #02030a;
+      color: #f8fafc;
+      font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    #canvas {
+      display: block;
+      width: 100vw;
+      height: 100vh;
+      cursor: crosshair;
+      touch-action: none;
+    }
+
+    .hint-badge {
+      position: fixed;
+      top: 14px;
+      left: 50%;
+      transform: translateX(-50%);
+      padding: 7px 14px;
+      border-radius: 999px;
+      font-size: 11px;
+      letter-spacing: 0.04em;
+      color: rgba(255, 255, 255, 0.84);
+      background: rgba(8, 12, 28, 0.56);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      z-index: 20;
+      pointer-events: none;
+      white-space: nowrap;
+      transition: opacity 0.45s ease, transform 0.45s ease;
+    }
+
+    .cinema-hidden .hint-badge,
+    .cinema-hidden .control-bar {
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .cinema-hidden .control-bar {
+      transform: translate(-50%, 16px);
+    }
+
+    .cinema-hidden .hint-badge {
+      transform: translate(-50%, -12px);
+    }
+
+    .countdown-overlay {
+      position: fixed;
+      inset: 0;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      pointer-events: none;
+      z-index: 25;
+      opacity: 0;
+      transition: opacity 0.25s ease;
+    }
+
+    .countdown-overlay.active {
+      opacity: 1;
+    }
+
+    .countdown-num {
+      font-size: clamp(4.5rem, 20vw, 10rem);
+      font-weight: 900;
+      line-height: 1;
+      color: #fde68a;
+      text-shadow: 0 0 28px rgba(251, 191, 36, 0.85), 0 8px 28px rgba(0, 0, 0, 0.95);
+    }
+
+    .countdown-label {
+      margin-top: 10px;
+      font-size: clamp(0.85rem, 2.4vw, 1.25rem);
+      letter-spacing: 0.22em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.86);
+      text-shadow: 0 2px 14px rgba(0, 0, 0, 0.95);
+    }
+
+    .text-overlay {
+      position: fixed;
+      top: 47%;
+      left: 50%;
+      transform: translate(-50%, -50%);
+      width: min(92vw, 860px);
+      text-align: center;
+      pointer-events: none;
+      z-index: 15;
+      opacity: 0;
+      transition: opacity 1.5s ease, transform 1.5s ease;
+    }
+
+    .text-overlay.visible {
+      opacity: 1;
+      transform: translate(-50%, -52%);
+    }
+
+    .text-overlay.finale #display-title {
+      filter: brightness(1.22);
+    }
+
+    #display-title {
+      font-weight: 800;
+      letter-spacing: 0.08em;
+      line-height: 1.16;
+      margin-bottom: 12px;
+      animation: floatGlow 4.5s ease-in-out infinite;
+    }
+
+    #display-subtitle {
+      font-weight: 400;
+      line-height: 1.5;
+      max-width: 700px;
+      margin: 0 auto;
+      opacity: 0.95;
+      text-shadow: 0 2px 12px rgba(0, 0, 0, 0.95);
+    }
+
+    #display-extra {
+      margin-top: 10px;
+      letter-spacing: 0.05em;
+      opacity: 0.88;
+      text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
+    }
+
+    #display-caption {
+      margin-top: 16px;
+      display: inline-block;
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: clamp(0.78rem, 1.8vw, 1rem);
+      letter-spacing: 0.05em;
+      color: #fef9c3;
+      background: rgba(8, 12, 28, 0.55);
+      border: 1px solid rgba(253, 230, 138, 0.28);
+      opacity: 0;
+      transition: opacity 0.6s ease;
+    }
+
+    #display-caption.show {
+      opacity: 0.95;
+    }
+
+    @keyframes floatGlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-4px); }
+    }
+
+    .control-bar {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translate(-50%, 0);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 7px;
+      width: min(95vw, 660px);
+      padding: 10px 12px;
+      border-radius: 24px;
+      background: rgba(8, 12, 28, 0.72);
+      border: 1px solid rgba(255, 255, 255, 0.14);
+      box-shadow: 0 10px 34px rgba(0, 0, 0, 0.6);
+      z-index: 30;
+      transition: opacity 0.4s ease, transform 0.4s ease;
+    }
+
+    .btn {
+      appearance: none;
+      border: 1px solid rgba(255, 255, 255, 0.18);
+      background: rgba(255, 255, 255, 0.08);
+      color: #f8fafc;
+      font-size: 11px;
+      font-weight: 700;
+      letter-spacing: 0.06em;
+      padding: 9px 13px;
+      border-radius: 999px;
+      cursor: pointer;
+      transition: background 0.2s ease, transform 0.15s ease;
+      white-space: nowrap;
+    }
+
+    .btn:active { transform: scale(0.97); }
+
+    .btn-primary {
+      background: linear-gradient(135deg, #f59e0b, #fbbf24);
+      color: #0b0f1f;
+      border-color: rgba(255, 230, 140, 0.75);
+    }
+
+    .btn-finale {
+      background: linear-gradient(135deg, #ec4899, #8b5cf6);
+      color: #ffffff;
+      border-color: rgba(244, 114, 182, 0.65);
+    }
+
+    .toast {
+      position: fixed;
+      top: 54px;
+      left: 50%;
+      transform: translateX(-50%) translateY(-16px);
+      padding: 7px 15px;
+      border-radius: 999px;
+      background: rgba(251, 191, 36, 0.94);
+      color: #090d1a;
+      font-size: 11px;
+      font-weight: 800;
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.25s ease;
+      z-index: 40;
+    }
+
+    .toast.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+
+    @media (max-width: 600px) {
+      .control-bar { bottom: 12px; gap: 6px; padding: 9px; }
+      .btn { font-size: 10px; padding: 8px 11px; }
+      .text-overlay { top: 48%; }
+    }
+  </style>
+</head>
+<body>
+  <canvas id="canvas"></canvas>
+
+  <div class="hint-badge">Ketuk layar langit untuk meluncurkan kembang api</div>
+  <div id="toast" class="toast">Warna: Campuran</div>
+
+  <div id="countdown-overlay" class="countdown-overlay">
+    <div id="countdown-num" class="countdown-num">10</div>
+    <div class="countdown-label">Menuju Tahun Baru 2027</div>
+  </div>
+
+  <div id="text-overlay" class="text-overlay">
+    <h1 id="display-title"></h1>
+    <p id="display-subtitle"></p>
+    <p id="display-extra"></p>
+    <div id="display-caption"></div>
+  </div>
+
+  <nav class="control-bar" aria-label="Kontrol Kembang Api">
+    <button id="start-btn" class="btn btn-primary">MULAI PERTUNJUKAN</button>
+    <button id="finale-btn" class="btn btn-finale">FINALE</button>
+    <button id="color-btn" class="btn">GANTI WARNA</button>
+    <button id="fullscreen-btn" class="btn">FULLSCREEN</button>
+    <button id="reset-btn" class="btn">RESET</button>
+  </nav>
+
+  <script>
+    (() => {
+      // ============================================================
+      // 1. KONFIGURASI TULISAN (Hanya bisa diedit di kode ini)
+      // ============================================================
+      const TEXT_CONFIG = {
+        title: 'SELAMAT TAHUN BARU 2027',
+        subtitle: 'Semoga tahun ini membawa kebahagiaan, keberuntungan, dan kesuksesan.',
+        extra: '',
+        color: '#fde68a',
+        syncWithFireworks: true,
+        fontFamily: "'Segoe UI', Roboto, Helvetica, Arial, sans-serif",
+        titleSize: 'clamp(1.85rem, 5vw, 3.9rem)',
+        subtitleSize: 'clamp(0.98rem, 2.2vw, 1.38rem)',
+        extraSize: 'clamp(0.85rem, 1.7vw, 1.1rem)'
+      };
+
+      // ============================================================
+      // 2. DAFTAR FOTO BAYANGAN & CAPTION PER FOTO
+      // ============================================================
+      const PHOTO_SOURCES = [
+        './foto1.jpg',
+        './foto2.jpg',
+        './foto3.jpg',
+        './foto4.jpg'
+      ];
+
+      const PHOTO_CAPTIONS = [
+        'Kenangan terbaik yang terus menyala',
+        'Awal baru penuh harapan di 2027',
+        'Setiap momen bersamamu selalu berarti',
+        'Semoga makin bahagia dan sukses'
+      ];
+
+      // ============================================================
+      // 3. PENGATURAN KEMBANG API, SLOW-MO & PERFORMA
+      // ============================================================
+      const FIREWORK_CONFIG = {
+        defaultPalette: 'mixed',
+        intensity: 135,            // Partikel diperbanyak per ledakan
+        speed: 1.0,
+        slowMoFallFactor: 0.42,    // 0.35-0.55 = efek slow-mo saat partikel jatuh
+        photoMaxOpacity: 0.54,
+        photoRadiusRatio: 0.52,
+        cinemaIdleMs: 4200,
+        musicSrc: './musik.mp3',
+        musicVolume: 0.72,
+        maxParticles: 1600
+      };
+
+      const PALETTES = {
+        mixed: { label: 'Campuran', colors: ['#ffd54f', '#ffffff', '#ff4d6d', '#38bdf8', '#c084fc', '#34d399', '#f472b6'], glow: '#fde68a' },
+        gold: { label: 'Emas & Putih', colors: ['#ffd54f', '#ffecb3', '#ffffff', '#fbbf24'], glow: '#fde68a' },
+        red: { label: 'Merah & Emas', colors: ['#ff3b5c', '#ff758f', '#ffd54f', '#ffffff'], glow: '#fda4af' },
+        blue: { label: 'Biru & Perak', colors: ['#38bdf8', '#60a5fa', '#e0f2fe', '#ffffff'], glow: '#bae6fd' },
+        purple: { label: 'Ungu & Pink', colors: ['#c084fc', '#a855f7', '#f472b6', '#ffffff'], glow: '#e9d5ff' },
+        green: { label: 'Hijau Emerald', colors: ['#34d399', '#10b981', '#a7f3d0', '#ffffff'], glow: '#a7f3d0' },
+        pink: { label: 'Pink & Putih', colors: ['#f472b6', '#fb7185', '#fbcfe8', '#ffffff'], glow: '#fbcfe8' }
+      };
+      const PALETTE_KEYS = Object.keys(PALETTES);
+
+      let currentPaletteKey = FIREWORK_CONFIG.defaultPalette;
+      let isPlaying = false;
+      let showUnlocked = false;
+      let autoLaunchTimer = 0;
+      let flashAlpha = 0;
+      let flashColor = '#ffffff';
+      let lastTime = 0;
+      let cinemaTimer = null;
+      let countdownInterval = null;
+      let captionTimeout = null;
+      let finaleTimers = [];
+
+      let audioCtx = null;
+      let noiseBuffer = null;
+      let bgMusic = null;
+      let pendingMusicAutoplay = false;
+
+      function initMusicElement() {
+        if (!FIREWORK_CONFIG.musicSrc) return null;
+        if (!bgMusic) {
+          bgMusic = new Audio(FIREWORK_CONFIG.musicSrc);
+          bgMusic.loop = true;
+          bgMusic.preload = 'auto';
+          bgMusic.volume = FIREWORK_CONFIG.musicVolume;
+        }
+        return bgMusic;
+      }
+
+      function triggerMusicAfterCountdown() {
+        const audio = initMusicElement();
+        if (!audio) return;
+        pendingMusicAutoplay = true;
+        audio.currentTime = 0;
+        audio.play().then(() => {
+          pendingMusicAutoplay = false;
+        }).catch(() => {});
+      }
+
+      function ensureAudio() {
+        if (!audioCtx) {
+          const AC = window.AudioContext || window.webkitAudioContext;
+          if (!AC) return null;
+          audioCtx = new AC();
+          const len = audioCtx.sampleRate * 0.8;
+          noiseBuffer = audioCtx.createBuffer(1, len, audioCtx.sampleRate);
+          const data = noiseBuffer.getChannelData(0);
+          for (let i = 0; i < len; i++) data[i] = Math.random() * 2 - 1;
+        }
+        if (audioCtx.state === 'suspended') audioCtx.resume().catch(() => {});
+        return audioCtx;
+      }
+
+      function unlockAudioOnGesture() {
+        ensureAudio();
+        if (pendingMusicAutoplay && bgMusic && bgMusic.paused) {
+          bgMusic.play().then(() => { pendingMusicAutoplay = false; }).catch(() => {});
+        }
+      }
+
+      function playLaunchSound() {
+        const ctxAudio = ensureAudio();
+        if (!ctxAudio || ctxAudio.state !== 'running' || !noiseBuffer) return;
+        const now = ctxAudio.currentTime;
+        const src = ctxAudio.createBufferSource();
+        src.buffer = noiseBuffer;
+        const filter = ctxAudio.createBiquadFilter();
+        filter.type = 'bandpass';
+        filter.frequency.setValueAtTime(420, now);
+        filter.frequency.exponentialRampToValueAtTime(1850, now + 0.45);
+        const gain = ctxAudio.createGain();
+        gain.gain.setValueAtTime(0.001, now);
+        gain.gain.linearRampToValueAtTime(0.045, now + 0.1);
+        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.48);
+        src.connect(filter); filter.connect(gain); gain.connect(ctxAudio.destination);
+        src.start(now); src.stop(now + 0.5);
+      }
+
+      function playBoomSound(power = 1) {
+        const ctxAudio = ensureAudio();
+        if (!ctxAudio || ctxAudio.state !== 'running' || !noiseBuffer) return;
+        const now = ctxAudio.currentTime;
+        const osc = ctxAudio.createOscillator();
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(110 * Math.min(1.2, power), now);
+        osc.frequency.exponentialRampToValueAtTime(30, now + 0.35);
+        const oscGain = ctxAudio.createGain();
+        oscGain.gain.setValueAtTime(Math.min(0.65, 0.32 * power), now);
+        oscGain.gain.exponentialRampToValueAtTime(0.001, now + 0.38);
+        osc.connect(oscGain); oscGain.connect(ctxAudio.destination);
+        osc.start(now); osc.stop(now + 0.4);
+      }
+
+      function playTickSound(isFinal = false) {
+        const ctxAudio = ensureAudio();
+        if (!ctxAudio || ctxAudio.state !== 'running') return;
+        const now = ctxAudio.currentTime;
+        const osc = ctxAudio.createOscillator();
+        osc.type = 'triangle';
+        osc.frequency.setValueAtTime(isFinal ? 880 : 580, now);
+        const g = ctxAudio.createGain();
+        g.gain.setValueAtTime(0.08, now);
+        g.gain.exponentialRampToValueAtTime(0.001, now + (isFinal ? 0.3 : 0.12));
+        osc.connect(g); g.connect(ctxAudio.destination);
+        osc.start(now); osc.stop(now + (isFinal ? 0.32 : 0.13));
+      }
+
+      const canvas = document.getElementById('canvas');
+      const ctx = canvas.getContext('2d', { alpha: false });
+      const countdownOverlay = document.getElementById('countdown-overlay');
+      const countdownNum = document.getElementById('countdown-num');
+      const textOverlay = document.getElementById('text-overlay');
+      const displayTitle = document.getElementById('display-title');
+      const displaySubtitle = document.getElementById('display-subtitle');
+      const displayExtra = document.getElementById('display-extra');
+      const displayCaption = document.getElementById('display-caption');
+      const toastEl = document.getElementById('toast');
+
+      const startBtn = document.getElementById('start-btn');
+      const finaleBtn = document.getElementById('finale-btn');
+      const colorBtn = document.getElementById('color-btn');
+      const fullscreenBtn = document.getElementById('fullscreen-btn');
+      const resetBtn = document.getElementById('reset-btn');
+
+      let width = 0, height = 0, horizonY = 0, dpr = 1;
+      let skyGrad = null, waterGrad = null;
+
+      const stars = [];
+      const rockets = [];
+      const particles = [];
+      const smokes = [];
+      const photoGhosts = [];
+      const sparkles = [];
+      const loadedPhotos = [];
+      let photoDeck = [];
+
+      function createSoftMaskedPhoto(img) {
+        const size = 192;
+        const c = document.createElement('canvas');
+        c.width = size; c.height = size;
+        const g = c.getContext('2d');
+        const iw = img.naturalWidth || img.width || size;
+        const ih = img.naturalHeight || img.height || size;
+        const scale = Math.max(size / iw, size / ih);
+        g.drawImage(img, (size - iw * scale) * 0.5, (size - ih * scale) * 0.5, iw * scale, ih * scale);
+
+        g.globalCompositeOperation = 'destination-in';
+        const mask = g.createRadialGradient(size * 0.5, size * 0.5, size * 0.14, size * 0.5, size * 0.5, size * 0.5);
+        mask.addColorStop(0, 'rgba(0,0,0,1)');
+        mask.addColorStop(0.65, 'rgba(0,0,0,0.72)');
+        mask.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = mask;
+        g.fillRect(0, 0, size, size);
+        return c;
+      }
+
+      function createFallbackPhoto(variant) {
+        const c = document.createElement('canvas');
+        c.width = 192; c.height = 192;
+        const g = c.getContext('2d');
+        const colors = ['#fde68a', '#38bdf8', '#f472b6', '#34d399', '#c084fc', '#fb7185'];
+        const col = colors[variant % colors.length];
+        const rad = g.createRadialGradient(96, 96, 8, 96, 96, 94);
+        rad.addColorStop(0, col);
+        rad.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = rad;
+        g.fillRect(0, 0, 192, 192);
+        return c;
+      }
+
+      function useFallbackPool() {
+        loadedPhotos.length = 0;
+        for (let i = 0; i < 6; i++) {
+          loadedPhotos.push({ img: createFallbackPhoto(i), caption: PHOTO_CAPTIONS[i % PHOTO_CAPTIONS.length] || '' });
+        }
+        refillPhotoDeck();
+      }
+
+      function initPhotoPool() {
+        loadedPhotos.length = 0;
+        photoDeck = [];
+        if (!PHOTO_SOURCES.length) return useFallbackPool();
+
+        let loadedCount = 0, failedCount = 0;
+        PHOTO_SOURCES.forEach((src, index) => {
+          const img = new Image();
+          img.onload = () => {
+            if (failedCount === PHOTO_SOURCES.length) loadedPhotos.length = 0;
+            loadedPhotos.push({ img: createSoftMaskedPhoto(img), caption: PHOTO_CAPTIONS[index % PHOTO_CAPTIONS.length] || '' });
+            loadedCount++;
+            refillPhotoDeck();
+          };
+          img.onerror = () => {
+            failedCount++;
+            if (loadedCount === 0 && failedCount === PHOTO_SOURCES.length) useFallbackPool();
+          };
+          img.src = src;
+        });
+      }
+
+      function refillPhotoDeck() {
+        photoDeck = loadedPhotos.map((_, idx) => idx);
+        for (let i = photoDeck.length - 1; i > 0; i--) {
+          const j = Math.floor(Math.random() * (i + 1));
+          [photoDeck[i], photoDeck[j]] = [photoDeck[j], photoDeck[i]];
+        }
+      }
+
+      function pickNextPhoto() {
+        if (!loadedPhotos.length) return null;
+        if (!photoDeck.length) refillPhotoDeck();
+        return loadedPhotos[photoDeck.pop()] || loadedPhotos[0];
+      }
+
+      function showCaption(text) {
+        if (!showUnlocked || !text) return;
+        displayCaption.textContent = text;
+        displayCaption.classList.add('show');
+        clearTimeout(captionTimeout);
+        captionTimeout = setTimeout(() => displayCaption.classList.remove('show'), 2100);
+      }
+
+      function applyTextConfig() {
+        displayTitle.textContent = TEXT_CONFIG.title;
+        displaySubtitle.textContent = TEXT_CONFIG.subtitle;
+        displayExtra.textContent = TEXT_CONFIG.extra;
+        displayExtra.style.display = TEXT_CONFIG.extra.trim() ? 'block' : 'none';
+        displayTitle.style.fontFamily = TEXT_CONFIG.fontFamily;
+        displaySubtitle.style.fontFamily = TEXT_CONFIG.fontFamily;
+        displayExtra.style.fontFamily = TEXT_CONFIG.fontFamily;
+        displayTitle.style.fontSize = TEXT_CONFIG.titleSize;
+        displaySubtitle.style.fontSize = TEXT_CONFIG.subtitleSize;
+        displayExtra.style.fontSize = TEXT_CONFIG.extraSize;
+        const color = TEXT_CONFIG.syncWithFireworks ? (PALETTES[currentPaletteKey]?.glow || TEXT_CONFIG.color) : TEXT_CONFIG.color;
+        displayTitle.style.color = color;
+        displayTitle.style.textShadow = `0 0 18px ${color}99, 0 4px 16px rgba(0,0,0,0.95)`;
+      }
+
+      function showToast(msg) {
+        toastEl.textContent = msg;
+        toastEl.classList.add('show');
+        setTimeout(() => toastEl.classList.remove('show'), 1600);
+      }
+
+      function wakeCinemaUI() {
+        document.body.classList.remove('cinema-hidden');
+        clearTimeout(cinemaTimer);
+        if (isPlaying && showUnlocked) {
+          cinemaTimer = setTimeout(() => document.body.classList.add('cinema-hidden'), FIREWORK_CONFIG.cinemaIdleMs);
+        }
+      }
+
+      function resize() {
+        dpr = Math.min(window.devicePixelRatio || 1, 1.5);
+        width = window.innerWidth;
+        height = window.innerHeight;
+        canvas.width = Math.floor(width * dpr);
+        canvas.height = Math.floor(height * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+        horizonY = height * 0.78;
+        skyGrad = ctx.createLinearGradient(0, 0, 0, horizonY);
+        skyGrad.addColorStop(0, '#010207');
+        skyGrad.addColorStop(0.65, '#050817');
+        skyGrad.addColorStop(1, '#0b1026');
+        waterGrad = ctx.createLinearGradient(0, horizonY, 0, height);
+        waterGrad.addColorStop(0, '#0b1224');
+        waterGrad.addColorStop(0.55, '#050914');
+        waterGrad.addColorStop(1, '#02040a');
+        initStars();
+      }
+
+      function initStars() {
+        stars.length = 0;
+        const count = Math.min(110, Math.floor((width * height) / 11000));
+        for (let i = 0; i < count; i++) {
+          stars.push({
+            x: Math.random() * width,
+            y: Math.random() * (horizonY * 0.96),
+            r: Math.random() * 1.3 + 0.35,
+            baseAlpha: Math.random() * 0.65 + 0.25,
+            speed: Math.random() * 2 + 0.8,
+            phase: Math.random() * Math.PI * 2
+          });
+        }
+      }
+
+      function rand(min, max) { return Math.random() * (max - min) + min; }
+
+      function hexToRgba(hex, alpha) {
+        const clean = hex.replace('#', '');
+        const bigint = parseInt(clean, 16);
+        return `rgba(${(bigint >> 16) & 255},${(bigint >> 8) & 255},${bigint & 255},${alpha})`;
+      }
+
+      function pickColor() {
+        const pal = PALETTES[currentPaletteKey] || PALETTES.mixed;
+        return pal.colors[Math.floor(Math.random() * pal.colors.length)];
+      }
+
+      function launchRocket(targetX, targetY, forceType) {
+        const startX = targetX !== undefined ? targetX + rand(-30, 30) : rand(width * 0.16, width * 0.84);
+        const goalX = targetX !== undefined ? targetX : startX + rand(-30, 30);
+        const goalY = targetY !== undefined ? Math.min(targetY, horizonY - 40) : rand(height * 0.15, horizonY * 0.50);
+        const types = ['chrysanthemum', 'heart', 'doubleRing', 'glitter', 'willow'];
+        rockets.push({
+          x: startX, y: horizonY, px: startX, py: horizonY,
+          tx: goalX, ty: goalY,
+          vx: (goalX - startX) * 0.032, vy: -rand(9.8, 13.5),
+          color: pickColor(), type: forceType || types[Math.floor(Math.random() * types.length)]
+        });
+        playLaunchSound();
+      }
+
+      function addParticle(x, y, vx, vy, color, opts = {}) {
+        if (particles.length >= FIREWORK_CONFIG.maxParticles) particles.shift();
+        particles.push({
+          x, y, px: x, py: y, vx, vy, color,
+          size: opts.size ?? rand(1.3, 2.2),
+          alpha: 1,
+          decay: opts.decay ?? rand(0.0075, 0.012),
+          drag: opts.drag ?? 0.968,
+          gravity: opts.gravity ?? 0.044,
+          glitter: opts.glitter ?? false
+        });
+      }
+
+      function explode(x, y, baseColor, type, isFinale = false) {
+        const count = Math.floor(FIREWORK_CONFIG.intensity * (isFinale ? 1.25 : 1));
+        flashAlpha = Math.min(0.24, flashAlpha + (isFinale ? 0.18 : 0.12));
+        flashColor = baseColor;
+        playBoomSound(isFinale ? 1.3 : 1);
+
+        const entry = pickNextPhoto();
+        if (entry) {
+          const radius = Math.min(width, height) * 0.18 * FIREWORK_CONFIG.photoRadiusRatio * (isFinale ? 2.5 : 2.2);
+          if (photoGhosts.length >= 4) photoGhosts.shift();
+          photoGhosts.push({
+            img: entry.img, x, y,
+            radius: Math.max(76, Math.min(200, radius)),
+            color: baseColor, age: 0, maxAge: isFinale ? 2.8 : 2.35,
+            rotation: rand(-0.2, 0.2)
+          });
+          if (entry.caption) showCaption(entry.caption);
+
+          for (let k = 0; k < 7; k++) {
+            const a = rand(0, Math.PI * 2);
+            const dist = rand(24, radius * 0.58);
+            sparkles.push({ x: x + Math.cos(a) * dist, y: y + Math.sin(a) * dist, life: 1, decay: rand(0.02, 0.035), size: rand(1.6, 2.8) });
+          }
+        }
+
+        if (smokes.length < 16) {
+          for (let s = 0; s < 2; s++) {
+            smokes.push({ x: x + rand(-20, 20), y: y + rand(-20, 20), r: rand(26, 48), alpha: 0.06, vy: -rand(0.14, 0.28), vx: rand(-0.18, 0.18) });
+          }
+        }
+
+        if (type === 'heart') {
+          const pts = 72;
+          for (let i = 0; i < pts; i++) {
+            const t = (Math.PI * 2 * i) / pts;
+            const hx = 16 * Math.pow(Math.sin(t), 3);
+            const hy = -(13 * Math.cos(t) - 5 * Math.cos(2 * t) - 2 * Math.cos(3 * t) - Math.cos(4 * t));
+            addParticle(x, y, hx * 0.27, hy * 0.27, i % 4 === 0 ? '#ffffff' : '#ff4d8d', { gravity: 0.022 });
+          }
+        } else if (type === 'doubleRing') {
+          const ringCount = 54;
+          for (let i = 0; i < ringCount; i++) {
+            const a = (Math.PI * 2 * i) / ringCount;
+            addParticle(x, y, Math.cos(a) * 6.3, Math.sin(a) * 6.3, '#ffffff', { drag: 0.955 });
+            addParticle(x, y, Math.cos(a) * 3.6, Math.sin(a) * 3.6, baseColor, { drag: 0.955 });
+          }
+        } else {
+          for (let i = 0; i < count; i++) {
+            const angle = (Math.PI * 2 * i) / count + rand(-0.05, 0.05);
+            const speed = type === 'willow' ? rand(2.2, 5.1) : rand(1.4, 6.8);
+            addParticle(x, y, Math.cos(angle) * speed, Math.sin(angle) * speed, i % 4 === 0 ? '#ffffff' : baseColor, {
+              gravity: type === 'willow' ? 0.062 : 0.04,
+              glitter: type === 'glitter'
+            });
+          }
+        }
+
+        if (showUnlocked && TEXT_CONFIG.syncWithFireworks) {
+          displayTitle.style.color = baseColor;
+          displayTitle.style.textShadow = `0 0 18px ${baseColor}99, 0 4px 16px rgba(0,0,0,0.95)`;
+        }
+      }
+
+      function triggerGrandFinale() {
+        clearFinaleTimers();
+        showUnlocked = true;
+        textOverlay.classList.add('visible', 'finale');
+        const spots = [
+          [width * 0.5, height * 0.26, 'heart'],
+          [width * 0.25, height * 0.31, 'doubleRing'],
+          [width * 0.75, height * 0.31, 'doubleRing'],
+          [width * 0.5, height * 0.34, 'glitter']
+        ];
+        spots.forEach(([x, y, t], idx) => {
+          finaleTimers.push(setTimeout(() => launchRocket(x, y, t), idx * 280));
+        });
+        finaleTimers.push(setTimeout(() => textOverlay.classList.remove('finale'), 3600));
+      }
+
+      function clearFinaleTimers() {
+        finaleTimers.forEach(clearTimeout);
+        finaleTimers = [];
+      }
+
+      function startCountdown() {
+        clearInterval(countdownInterval);
+        clearFinaleTimers();
+        showUnlocked = false;
+        isPlaying = false;
+        pendingMusicAutoplay = false;
+        if (bgMusic) { bgMusic.pause(); bgMusic.currentTime = 0; }
+        startBtn.textContent = 'MULAI PERTUNJUKAN';
+        textOverlay.classList.remove('visible', 'finale');
+        displayCaption.classList.remove('show');
+
+        let n = 10;
+        countdownNum.textContent = n;
+        countdownOverlay.classList.add('active');
+        playTickSound(false);
+
+        countdownInterval = setInterval(() => {
+          n -= 1;
+          if (n > 0) {
+            countdownNum.textContent = n;
+            playTickSound(false);
+          } else {
+            clearInterval(countdownInterval);
+            countdownOverlay.classList.remove('active');
+            showUnlocked = true;
+            isPlaying = true;
+            startBtn.textContent = 'JEDA PERTUNJUKAN';
+            playTickSound(true);
+            triggerMusicAfterCountdown();
+            triggerGrandFinale();
+            wakeCinemaUI();
+          }
+        }, 1000);
+      }
+
+      function drawBackground(time) {
+        ctx.fillStyle = skyGrad;
+        ctx.fillRect(0, 0, width, horizonY);
+
+        if (flashAlpha > 0.01) {
+          ctx.fillStyle = hexToRgba(flashColor, flashAlpha);
+          ctx.fillRect(0, 0, width, horizonY);
+        }
+
+        ctx.fillStyle = '#ffffff';
+        for (let i = 0; i < stars.length; i++) {
+          const s = stars[i];
+          ctx.globalAlpha = Math.max(0.15, s.baseAlpha + Math.sin(time * 0.002 * s.speed + s.phase) * 0.25);
+          ctx.fillRect(s.x, s.y, s.r * 1.4, s.r * 1.4);
+        }
+        ctx.globalAlpha = 1;
+      }
+
+      function drawPhotoGhosts() {
+        for (let i = 0; i < photoGhosts.length; i++) {
+          const g = photoGhosts[i];
+          const progress = g.age / g.maxAge;
+          const fadeIn = Math.min(1, progress / 0.22);
+          const fadeOut = progress <= 0.22 ? 1 : Math.max(0, 1 - Math.pow((progress - 0.22) / 0.78, 1.35));
+          const alpha = fadeIn * fadeOut * FIREWORK_CONFIG.photoMaxOpacity;
+          if (alpha <= 0.01) continue;
+
+          const size = g.radius * (0.78 + progress * 0.34);
+          ctx.save();
+          ctx.translate(g.x, g.y);
+          ctx.rotate(g.rotation);
+          ctx.globalAlpha = alpha;
+          ctx.drawImage(g.img, -size * 0.5, -size * 0.5, size, size);
+          ctx.restore();
+        }
+      }
+
+      function drawBridgeAndCity() {
+        const deckY = horizonY - 12;
+        const t1X = width * 0.22, t2X = width * 0.78;
+        const towerH = Math.min(125, height * 0.18);
+        const topY = deckY - towerH;
+
+        ctx.fillStyle = '#070b18';
+        for (let x = 0; x < width; x += 28) {
+          const h = 10 + ((x * 37) % 30);
+          ctx.fillRect(x, horizonY - h, 26, h);
+        }
+
+        ctx.strokeStyle = 'rgba(219, 234, 254, 0.75)';
+        ctx.lineWidth = 1.6;
+        ctx.beginPath();
+        ctx.moveTo(0, deckY - 6);
+        ctx.quadraticCurveTo(t1X * 0.5, deckY - 22, t1X, topY + 6);
+        ctx.quadraticCurveTo(width * 0.5, deckY - 12, t2X, topY + 6);
+        ctx.quadraticCurveTo(t2X + (width - t2X) * 0.5, deckY - 22, width, deckY - 6);
+        ctx.stroke();
+
+        [t1X, t2X].forEach((tx) => {
+          ctx.fillStyle = '#0f172a';
+          ctx.fillRect(tx - 6, topY, 4, towerH + 14);
+          ctx.fillRect(tx + 2, topY, 4, towerH + 14);
+          ctx.fillStyle = '#fde68a';
+          ctx.fillRect(tx - 2.5, topY - 2.5, 5, 5);
+        });
+
+        ctx.strokeStyle = 'rgba(254, 240, 138, 0.85)';
+        ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.moveTo(0, deckY); ctx.lineTo(width, deckY); ctx.stroke();
+      }
+
+      function drawWaterReflection(time) {
+        ctx.fillStyle = waterGrad;
+        ctx.fillRect(0, horizonY, width, height - horizonY);
+
+        for (let i = 0; i < particles.length; i += 4) {
+          const p = particles[i];
+          if (p.alpha <= 0.1 || p.y > horizonY) continue;
+          const ry = horizonY + (horizonY - p.y) * 0.25;
+          if (ry > height) continue;
+          const wave = Math.sin(ry * 0.12 + time * 0.004) * 5;
+          ctx.fillStyle = hexToRgba(p.color, p.alpha * 0.22);
+          ctx.fillRect(p.x + wave - 2, ry, 7, 2);
+        }
+      }
+
+      function update(dt) {
+        const baseStep = dt * 60 * FIREWORK_CONFIG.speed;
+        if (flashAlpha > 0) flashAlpha = Math.max(0, flashAlpha - 0.015 * baseStep);
+
+        if (isPlaying && showUnlocked) {
+          autoLaunchTimer -= dt * FIREWORK_CONFIG.speed;
+          if (autoLaunchTimer <= 0) {
+            launchRocket();
+            autoLaunchTimer = rand(1.2, 2.2);
+          }
+        }
+
+        for (let i = rockets.length - 1; i >= 0; i--) {
+          const r = rockets[i];
+          r.px = r.x; r.py = r.y;
+          r.x += r.vx * baseStep; r.y += r.vy * baseStep; r.vy += 0.085 * baseStep;
+          if (r.y <= r.ty || r.vy >= -0.8) { explode(r.x, r.y, r.color, r.type); rockets.splice(i, 1); }
+        }
+
+        for (let i = particles.length - 1; i >= 0; i--) {
+          const p = particles[i];
+          const fallScale = p.vy > 0 ? FIREWORK_CONFIG.slowMoFallFactor : 1;
+          const step = baseStep * fallScale;
+          const dragPow = Math.pow(p.drag, step);
+          p.px = p.x; p.py = p.y;
+          p.vx *= dragPow;
+          p.vy = p.vy * dragPow + p.gravity * step;
+          p.x += p.vx * step;
+          p.y += p.vy * step;
+          p.alpha -= p.decay * baseStep * (p.vy > 0 ? 0.72 : 1);
+          if (p.alpha <= 0.03 || p.y > horizonY + 12) particles.splice(i, 1);
+        }
+
+        for (let i = smokes.length - 1; i >= 0; i--) {
+          const s = smokes[i];
+          s.x += s.vx * baseStep; s.y += s.vy * baseStep; s.r += 0.16 * baseStep; s.alpha -= 0.0008 * baseStep;
+          if (s.alpha <= 0.005) smokes.splice(i, 1);
+        }
+
+        for (let i = photoGhosts.length - 1; i >= 0; i--) {
+          photoGhosts[i].age += dt * FIREWORK_CONFIG.speed;
+          if (photoGhosts[i].age >= photoGhosts[i].maxAge) photoGhosts.splice(i, 1);
+        }
+
+        for (let i = sparkles.length - 1; i >= 0; i--) {
+          sparkles[i].life -= sparkles[i].decay * baseStep;
+          if (sparkles[i].life <= 0) sparkles.splice(i, 1);
+        }
+      }
+
+      function drawEffects() {
+        for (let i = 0; i < smokes.length; i++) {
+          const s = smokes[i];
+          ctx.fillStyle = `rgba(203, 213, 225, ${s.alpha})`;
+          ctx.fillRect(s.x - s.r * 0.5, s.y - s.r * 0.5, s.r, s.r);
+        }
+
+        drawPhotoGhosts();
+
+        ctx.save();
+        ctx.globalCompositeOperation = 'lighter';
+
+        for (let i = 0; i < sparkles.length; i++) {
+          const sp = sparkles[i];
+          const sz = sp.size * sp.life * 2;
+          ctx.fillStyle = `rgba(255, 251, 235, ${sp.life})`;
+          ctx.fillRect(sp.x - sz * 0.5, sp.y - sz * 0.5, sz, sz);
+        }
+
+        ctx.lineWidth = 2;
+        for (let i = 0; i < rockets.length; i++) {
+          const r = rockets[i];
+          ctx.strokeStyle = hexToRgba(r.color, 0.78);
+          ctx.beginPath(); ctx.moveTo(r.px, r.py); ctx.lineTo(r.x, r.y); ctx.stroke();
+          ctx.fillStyle = '#ffffff';
+          ctx.fillRect(r.x - 1.5, r.y - 1.5, 3, 3);
+        }
+
+        ctx.lineWidth = 1.6;
+        for (let i = 0; i < particles.length; i++) {
+          const p = particles[i];
+          const twinkle = p.glitter && Math.random() > 0.6 ? 1.35 : 1;
+          const alpha = Math.min(1, p.alpha * twinkle);
+          ctx.strokeStyle = hexToRgba(p.color, alpha * 0.75);
+          ctx.beginPath(); ctx.moveTo(p.px, p.py); ctx.lineTo(p.x, p.y); ctx.stroke();
+          const sz = p.size * twinkle;
+          ctx.fillStyle = hexToRgba(p.color, alpha);
+          ctx.fillRect(p.x - sz * 0.5, p.y - sz * 0.5, sz, sz);
+        }
+        ctx.restore();
+      }
+
+      function loop(timestamp) {
+        if (!lastTime) lastTime = timestamp;
+        const dt = Math.min(0.05, (timestamp - lastTime) / 1000);
+        lastTime = timestamp;
+
+        drawBackground(timestamp);
+        update(dt);
+        drawEffects();
+        drawBridgeAndCity();
+        drawWaterReflection(timestamp);
+        requestAnimationFrame(loop);
+      }
+
+      startBtn.addEventListener('click', () => {
+        unlockAudioOnGesture();
+        clearInterval(countdownInterval);
+        countdownOverlay.classList.remove('active');
+        isPlaying = !isPlaying;
+        if (isPlaying) {
+          startBtn.textContent = 'JEDA PERTUNJUKAN';
+          showUnlocked = true;
+          textOverlay.classList.add('visible');
+          if (bgMusic && bgMusic.paused) bgMusic.play().catch(() => {});
+          launchRocket(width * 0.5, height * 0.28, 'chrysanthemum');
+          wakeCinemaUI();
+        } else {
+          startBtn.textContent = 'MULAI PERTUNJUKAN';
+          if (bgMusic) bgMusic.pause();
+          document.body.classList.remove('cinema-hidden');
+          clearTimeout(cinemaTimer);
+        }
+      });
+
+      finaleBtn.addEventListener('click', () => {
+        unlockAudioOnGesture();
+        clearInterval(countdownInterval);
+        countdownOverlay.classList.remove('active');
+        isPlaying = true;
+        startBtn.textContent = 'JEDA PERTUNJUKAN';
+        if (bgMusic && bgMusic.paused) bgMusic.play().catch(() => {});
+        triggerGrandFinale();
+        wakeCinemaUI();
+      });
+
+      colorBtn.addEventListener('click', () => {
+        unlockAudioOnGesture();
+        currentPaletteKey = PALETTE_KEYS[(PALETTE_KEYS.indexOf(currentPaletteKey) + 1) % PALETTE_KEYS.length];
+        applyTextConfig();
+        if (showUnlocked) launchRocket(width * 0.5, height * 0.28, 'chrysanthemum');
+        showToast('Warna: ' + PALETTES[currentPaletteKey].label);
+        wakeCinemaUI();
+      });
+
+      fullscreenBtn.addEventListener('click', async () => {
+        unlockAudioOnGesture();
+        try {
+          if (!document.fullscreenElement) { await document.documentElement.requestFullscreen(); fullscreenBtn.textContent = 'KELUAR FULL'; }
+          else { await document.exitFullscreen(); fullscreenBtn.textContent = 'FULLSCREEN'; }
+        } catch (e) { showToast('Fullscreen tidak didukung di browser ini'); }
+      });
+
+      resetBtn.addEventListener('click', () => {
+        unlockAudioOnGesture();
+        rockets.length = particles.length = smokes.length = photoGhosts.length = sparkles.length = 0;
+        flashAlpha = 0;
+        document.body.classList.remove('cinema-hidden');
+        clearTimeout(cinemaTimer);
+        applyTextConfig();
+        startCountdown();
+        showToast('Countdown 10 detik dimulai ulang');
+      });
+
+      canvas.addEventListener('pointerdown', (e) => {
+        unlockAudioOnGesture();
+        wakeCinemaUI();
+        if (!showUnlocked) return;
+        const rect = canvas.getBoundingClientRect();
+        textOverlay.classList.add('visible');
+        launchRocket(e.clientX - rect.left, Math.min(e.clientY - rect.top, horizonY - 35));
+      });
+
+      window.addEventListener('pointerdown', unlockAudioOnGesture, { passive: true });
+      window.addEventListener('keydown', unlockAudioOnGesture, { passive: true });
+      window.addEventListener('resize', resize);
+
+      resize();
+      initPhotoPool();
+      initMusicElement();
+      applyTextConfig();
+      requestAnimationFrame(loop);
+      startCountdown();
+    })();
+  </script>
+</body>
+</html>
